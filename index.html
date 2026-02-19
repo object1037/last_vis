@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Last Command Visualizer</title>
+</head>
+<body>
+    <div class="container">
+        <h1>Last Command Visualizer</h1>
+        
+        <div class="input-section">
+            <label for="lastOutput">Paste your `last` command output here:</label>
+            <textarea id="lastOutput" placeholder="username  pts/0  192.168.1.1  Thu Feb 19 10:30 - 11:45  (01:15)
+
+Or run: last > last_output.txt and paste the contents here"></textarea>
+            
+            <div class="button-group">
+                <button class="btn-primary" id="visualizeBtn">Visualize</button>
+                <button class="btn-secondary" id="loadSampleBtn">Load Sample Data</button>
+                <button class="btn-secondary" id="clearBtn">Clear</button>
+            </div>
+            
+            <div class="error-message" id="errorMessage"></div>
+            
+            <p class="info-text">
+                Supports standard `last` output format. Each line should contain: username, terminal, source, date/time range, and duration.
+            </p>
+        </div>
+        
+        <div class="chart-section" id="chartSection">
+            <div class="stats" id="stats"></div>
+            <div class="timeline-container">
+                <div class="timeline" id="timeline"></div>
+            </div>
+            <div class="timeline-legend" id="legend"></div>
+            <div class="timeline-tooltip" id="tooltip"></div>
+        </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
