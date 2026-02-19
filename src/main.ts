@@ -318,6 +318,10 @@ function visualize(): void {
     const scaleDiv = document.createElement('div');
     scaleDiv.className = 'timeline-scale';
     
+    // Determine time format based on range
+    const ONE_DAY = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+    const showDate = timelineRange > ONE_DAY;
+    
     // Create 6 time markers
     const markerCount = 6;
     for (let i = 0; i <= markerCount; i++) {
@@ -325,9 +329,22 @@ function visualize(): void {
         const marker = document.createElement('div');
         marker.className = 'timeline-scale-mark';
         const date = new Date(markerTime);
-        const hours = date.getHours().toString().padStart(2, '0');
-        const minutes = date.getMinutes().toString().padStart(2, '0');
-        marker.textContent = `${hours}:${minutes}`;
+        
+        if (showDate) {
+            // Show month/day for long ranges
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const month = months[date.getMonth()];
+            const day = date.getDate();
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            marker.textContent = `${month} ${day} ${hours}:${minutes}`;
+        } else {
+            // Show only time for short ranges
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            marker.textContent = `${hours}:${minutes}`;
+        }
+        
         scaleDiv.appendChild(marker);
     }
     header.appendChild(scaleDiv);
