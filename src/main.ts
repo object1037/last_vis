@@ -1,28 +1,5 @@
 import './style.css'
-
-interface Session {
-    username: string;
-    terminal: string;
-    source: string;
-    startDate: Date;
-    endDate: Date;
-    duration: string;
-    stillLoggedIn: boolean;
-}
-
-interface ParsedLine {
-    line: string;
-    username: string;
-    terminal: string;
-    source: string;
-    month: string;
-    day: number;
-    startHour: number;
-    startMin: number;
-    year: number;
-    startDate: Date;
-    dayIndex: number;
-}
+import { parseLastOutput, type Session } from './parser';
 
 interface Stats {
     totalSessions: number;
@@ -42,11 +19,6 @@ diana     pts/4        192.168.1.102    Thu Feb 19 07:00 - 18:00  (11:00)
 alice     pts/5        192.168.1.100    Thu Feb 19 19:00   still logged in
 reboot    system boot  5.15.0-91-generi Thu Feb 19 06:58 - 07:00  (00:02)`;
 
-const months: Record<string, number> = {
-    'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
-    'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
-};
-
 function formatDuration(seconds: number): string {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
@@ -65,132 +37,6 @@ function generateColors(count: number): string[] {
         result.push(colors[i % colors.length]);
     }
     return result;
-}
-
-function parseLastOutput(text: string): Session[] {
-    const lines = text.trim().split('\n');
-    const sessions: Session[] = [];
-    const now = new Date();
-    
-    // First pass: parse all dates with year detection
-    const parsedLines: ParsedLine[] = [];
-    for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith('wtmp') || trimmed.startsWith('btmp')) {
-            continue;
-        }
-        
-        // Skip system entries
-        if (trimmed.startsWith('reboot') || trimmed.startsWith('shutdown')) {
-            continue;
-        }
-        
-        const parts = trimmed.split(/\s+/);
-        if (parts.length < 6) continue;
-        
-        const username = parts[0];
-        const terminal = parts[1];
-        const source = parts[2];
-        
-        // Find date/time portion
-        let dayIndex = -1;
-        for (let i = 3; i < parts.length; i++) {
-            if (months[parts[i]] !== undefined) {
-                dayIndex = i - 1;
-                break;
-            }
-        }
-        
-        if (dayIndex === -1) continue;
-        
-        const month = parts[dayIndex + 1];
-        const day = parseInt(parts[dayIndex + 2]);
-        const startTime = parts[dayIndex + 3];
-        const [startHour, startMin] = startTime.split(':').map(Number);
-        
-        // Try current year first
-        let year = now.getFullYear();
-        let startDate = new Date(year, months[month], day, startHour, startMin);
-        
-        // If in the future, try last year
-        if (startDate > now) {
-            year--;
-            startDate = new Date(year, months[month], day, startHour, startMin);
-        }
-        
-        parsedLines.push({
-            line: trimmed,
-            username,
-            terminal,
-            source,
-            month,
-            day,
-            startHour,
-            startMin,
-            year,
-            startDate,
-            dayIndex
-        });
-    }
-    
-    // Sort by date to establish timeline order
-    parsedLines.sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
-    
-    // Second pass: create sessions, handling year transitions
-    for (let i = 0; i < parsedLines.length; i++) {
-        const p = parsedLines[i];
-        let year = p.year;
-        let startDate = p.startDate;
-        
-        // Check if this date is earlier than the previous one (year transition)
-        if (i > 0 && startDate.getTime() < parsedLines[i - 1].startDate.getTime()) {
-            // This might be a new year, increment year
-            year++;
-            startDate = new Date(year, months[p.month], p.day, p.startHour, p.startMin);
-        }
-        
-        const stillLoggedIn = p.line.includes('still logged in');
-        
-        let endDate: Date;
-        let duration: string;
-        
-        if (stillLoggedIn) {
-            endDate = now;
-            duration = formatDuration((endDate.getTime() - startDate.getTime()) / 1000);
-        } else {
-            // Find the dash separator
-            const timeStr = p.startHour + ':' + p.startMin.toString().padStart(2, '0');
-            const dashIndex = p.line.indexOf('-', p.line.indexOf(timeStr));
-            if (dashIndex === -1) continue;
-            
-            const afterDash = p.line.substring(dashIndex + 1).trim();
-            const partsAfterDash = afterDash.split(/\s+/);
-            if (partsAfterDash.length < 1) continue;
-            
-            const endTime = partsAfterDash[0];
-            const [endHour, endMin] = endTime.split(':').map(Number);
-            
-            endDate = new Date(year, months[p.month], p.day, endHour, endMin);
-            if (endDate.getTime() < startDate.getTime()) {
-                endDate.setDate(endDate.getDate() + 1);
-            }
-            
-            const durationMatch = p.line.match(/\(([\d:]+)\)\s*$/);
-            duration = durationMatch ? durationMatch[1] : 'unknown';
-        }
-        
-        sessions.push({
-            username: p.username,
-            terminal: p.terminal,
-            source: p.source,
-            startDate,
-            endDate,
-            duration,
-            stillLoggedIn
-        });
-    }
-    
-    return sessions;
 }
 
 function calculateStats(sessions: Session[]): Stats {
