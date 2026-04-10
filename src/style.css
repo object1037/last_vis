@@ -88,6 +88,7 @@ button {
 }
 
 .chart-section {
+    position: relative;
     background: white;
     padding: 20px;
     border-radius: 8px;

@@ -227,7 +227,8 @@ function visualize(): void {
                 const tooltip = document.getElementById('tooltip');
                 if (!tooltip) return;
                 const rect = bar.getBoundingClientRect();
-                const containerRect = timeline.getBoundingClientRect();
+                const anchor = document.getElementById('chartSection') ?? timeline;
+                const anchorRect = anchor.getBoundingClientRect();
                 
                 tooltip.innerHTML = `
                     <strong>${session.username} - ${session.terminal}</strong><br>
@@ -237,14 +238,16 @@ function visualize(): void {
                     Duration: ${session.duration}
                 `;
                 
-                tooltip.style.left = `${rect.left - containerRect.left}px`;
-                tooltip.style.top = `${rect.bottom - containerRect.top + 5}px`;
+                tooltip.style.left = `${rect.left - anchorRect.left}px`;
+                tooltip.style.top = `${rect.top - anchorRect.top}px`;
+                tooltip.style.transform = 'translateY(calc(-100% - 6px))';
                 tooltip.classList.add('visible');
             });
             
             bar.addEventListener('mouseleave', () => {
                 const tooltip = document.getElementById('tooltip');
                 if (tooltip) {
+                    tooltip.style.transform = '';
                     tooltip.classList.remove('visible');
                 }
             });
